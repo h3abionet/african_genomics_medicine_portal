@@ -105,3 +105,6 @@ agmp-portal.service
 notes.md
 config/nginx/conf.d
 
+
+# Local databases
+*.sqlite3
