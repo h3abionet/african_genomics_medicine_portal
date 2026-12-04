@@ -13,7 +13,6 @@ This is the African Genomic Medicine Portal that provides information about Afri
 ```bash
 git clone https://github.com/h3abionet/african_genomics_medicine_portal.git
 cd african_genomics_medicine_portal
-git checkout deployed_v2_1
 ```
 
 ### Environment Setup
@@ -29,82 +28,140 @@ Required environment variables:
 # Database settings
 DB_NAME=database-name
 DB_USER=db-user
-DB_PASS=pdb-pass
+DB_PASS=db-pass
 DB_PORT=port_number
 SECRET_KEY=django-secret-key
+
 # CSRF settings
 CSRF_TRUSTED_ORIGINS=https://domain-name.org
+
 # Host settings
 ALLOWED_HOSTS=domain-name.org
 SITE_DOMAINS=domain-name.org
 ```
 
-## Running with Docker
+---
 
-### Development Environment
+## Development Environment
 
-Development mode features hot-reloading and runs on port 8080.
+Development mode features hot-reloading and runs on port 8000.
+
+### Start Services
 ```bash
-# Start services
-docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose-dev.yml up -d
+```
 
-# Run migrations
+### Run Migrations
+```bash
+docker exec agmp_django_dev python manage.py makemigrations
 docker exec agmp_django_dev python manage.py migrate
+```
 
-# Create superuser (optional)
+### Create Superuser
+```bash
 docker exec -it agmp_django_dev python manage.py createsuperuser
+```
 
-# Load data
+### Load Data
+```bash
 docker exec agmp_django_dev python manage.py load_data
+```
 
-# Quality control check
+### Quality Control Check
+```bash
 docker exec agmp_django_dev python manage.py quality_control
 ```
 
-**Access the app:** http://localhost:8080
-
-**View logs:**
+### Generate ERD Diagram
 ```bash
-docker logs -f agmp_django_dev
+docker exec agmp_django_dev python manage.py graph_models agmp_app -g -o agmp_app_erd.png
 ```
 
-**Stop services:**
+### View Logs
+```bash
+docker logs -f agmp_django_dev
+docker logs -f agmp_postgres_dev
+```
+
+### Restart Services
+```bash
+docker compose -f docker-compose-dev.yml restart
+```
+
+### Stop Services
 ```bash
 docker compose -f docker-compose-dev.yml down
 ```
 
-### Production Environment
+**Access the app:** http://localhost:8000
 
-Production mode uses Gunicorn with Caddy for HTTPS.
+---
+
+## Production Environment
+
+Production mode uses Gunicorn with Nginx and runs on port 8080.
+
+### Start Services
 ```bash
-# Start services
 docker compose -f docker-compose-prod.yml up -d
+```
 
-# Run migrations (if needed)
+### Run Migrations
+```bash
+docker exec agmp_django python manage.py makemigrations
 docker exec agmp_django python manage.py migrate
+```
 
-# Load data
+### Create Superuser
+```bash
+docker exec -it agmp_django python manage.py createsuperuser
+```
+
+### Load Data
+```bash
 docker exec agmp_django python manage.py load_data
+```
 
-# Quality control check
+### Quality Control Check
+```bash
 docker exec agmp_django python manage.py quality_control
 ```
 
-**Access the app:** https://your-domain.com (configured in `Caddyfile.prod`)
+### Generate ERD Diagram
+```bash
+docker exec agmp_django python manage.py graph_models agmp_app -g -o agmp_app_erd.png
+```
 
-**Stop services:**
+### View Logs
+```bash
+docker logs -f agmp_django
+docker logs -f agmp_postgres
+docker logs -f agmp_nginx
+```
+
+### Restart Services
+```bash
+docker compose -f docker-compose-prod.yml restart
+```
+
+### Stop Services
 ```bash
 docker compose -f docker-compose-prod.yml down
 ```
 
-### Running Both Environments Simultaneously
+**Access the app:** http://localhost:8080 (or your configured domain)
+
+---
+
+## Running Both Environments Simultaneously
 
 Dev and prod can run together on the same machine using different ports and container names:
 
 | Environment | URL | Containers |
 |-------------|-----|------------|
-| Development | http://localhost:8080 | `agmp_*_dev` |
-| Production | http://localhost (or domain) | `agmp_*` |
+| Development | http://localhost:8000 | `agmp_*_dev` |
+| Production  | http://localhost:8080 (or domain) | `agmp_*` |
+
 ```bash
 # Start both
 docker compose -f docker-compose-dev.yml up -d
@@ -114,6 +171,8 @@ docker compose -f docker-compose-prod.yml up -d
 docker compose -f docker-compose-dev.yml down
 docker compose -f docker-compose-prod.yml down
 ```
+
+---
 
 ## Running without Docker (Local Development)
 
@@ -140,47 +199,15 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-## Common Commands
-
-### Database Operations
-```bash
-# Development
-docker exec agmp_django_dev python manage.py makemigrations
-docker exec agmp_django_dev python manage.py migrate
-docker exec -it agmp_django_dev python manage.py createsuperuser
-
-# Production
-docker exec agmp_django python manage.py makemigrations
-docker exec agmp_django python manage.py migrate
-docker exec -it agmp_django python manage.py createsuperuser
-```
-
-### Data Management
-```bash
-# Development
-docker exec agmp_django_dev python manage.py load_data
-docker exec agmp_django_dev python manage.py quality_control
-
-# Production
-docker exec agmp_django python manage.py load_data
-docker exec agmp_django python manage.py quality_control
-```
-
-### Generate ERD Diagram
-```bash
-# Development
-docker exec agmp_django_dev python manage.py graph_models agmp_app -g -o agmp_app_erd.png
-
-# Production
-docker exec agmp_django python manage.py graph_models agmp_app -g -o agmp_app_erd.png
-```
+---
 
 ## Project Structure
 ```
 ├── docker-compose-dev.yml    # Development Docker configuration
 ├── docker-compose-prod.yml   # Production Docker configuration
-├── Caddyfile.local           # Caddy config for local development
-├── Caddyfile.prod            # Caddy config for production
+├── nginx/
+│   └── config.d/
+│       └── local.conf        # Nginx config for production
 ├── Dockerfile                # Django application Dockerfile
 ├── .env                      # Environment variables
 └── agmp_app/                 # Main application
@@ -202,34 +229,38 @@ docker exec agmp_django python manage.py graph_models agmp_app -g -o agmp_app_er
 1. ERDs, data wrangling scripts, csv files: [Google Drive](https://drive.google.com/drive/u/0/folders/17vzyy3QGL466uH5uxAXDXiCySe3rZD36)
 2. Recent csv files: [Google Drive](https://drive.google.com/drive/folders/1QO1YDZQV2mj7_mwrUWxg9HZ3xKahNzqL)
 
+---
+
 ## Troubleshooting
 
-### Fix Git Large Files Issue
-```bash
-git lfs migrate import --include="*.csv"
-```
-
 ### View Container Logs
+
+**Development:**
 ```bash
-# Development
 docker logs -f agmp_django_dev
 docker logs -f agmp_postgres_dev
-docker logs -f agmp_caddy_dev
+```
 
-# Production
+**Production:**
+```bash
 docker logs -f agmp_django
 docker logs -f agmp_postgres
-docker logs -f agmp_caddy
+docker logs -f agmp_nginx
 ```
 
 ### Restart Services
-```bash
-# Development
-docker compose -f docker-compose-dev.yml restart
 
-# Production
+**Development:**
+```bash
+docker compose -f docker-compose-dev.yml restart
+```
+
+**Production:**
+```bash
 docker compose -f docker-compose-prod.yml restart
 ```
+
+---
 
 ## Learning Resources
 
